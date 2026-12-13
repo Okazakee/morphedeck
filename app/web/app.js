@@ -103,6 +103,12 @@
     if (Number.isNaN(date.getTime())) return esc(value);
     return date.toLocaleString(undefined, { year: "numeric", month: "short", day: "2-digit", hour: "2-digit", minute: "2-digit" });
   }
+  function fmtDay(value) {
+    if (!value) return "—";
+    const date = new Date(value);
+    if (Number.isNaN(date.getTime())) return esc(value);
+    return date.toLocaleDateString(undefined, { month: "short", day: "2-digit" }).toUpperCase();
+  }
   function fmtSize(bytes) {
     const n = Number(bytes || 0);
     if (n < 1024) return n + " B";
@@ -182,13 +188,19 @@
     await loadDashboard();
     const d = state.dashboard;
     const stats = d.jobs || { counts: {}, queued: 0 };
-    const running = stats.running ? `<div class="warn-box">Job #${stats.running.id} is running: ${esc(stats.running.progress || stats.running.kind)}</div>` : "";
-    const cards = (d.profiles || []).map(profileCard).join("");
+    const profiles = d.profiles || [];
+    const running = stats.running ? `<div class="run-box"><span class="badge running">job #${stats.running.id}</span> ${esc(stats.running.progress || stats.running.kind)}</div><div class="progress"><span></span></div>` : "";
+    const enabled = profiles.filter((p) => p.enabled).length;
+    const upToDate = profiles.filter((p) => !p.update_available).length;
+    const updates = profiles.filter((p) => p.update_available).length;
+    const nextRun = profiles.map((p) => p.next_run_at).filter(Boolean).sort()[0];
+    const cards = profiles.map(profileCard).join("");
     $("#view").innerHTML = `
       <div class="page-head">
         <div class="grow">
-          <h1>Dashboard</h1>
-          <p class="muted">Patched Android apps, compatible versions and the next scheduled run.</p>
+          <div class="kicker">// control deck</div>
+          <h1>Deck overview</h1>
+          <p class="muted small">Installed builds, compatible versions and the next scheduled run.</p>
         </div>
         <div class="actions">
           <button data-action="check-all">Check all</button>
@@ -198,45 +210,56 @@
       </div>
       ${running}
       <div class="summary-strip">
-        <div class="stat"><span class="muted small">Profiles</span><b>${(d.profiles || []).length}</b></div>
-        <div class="stat"><span class="muted small">Queued</span><b>${stats.queued || 0}</b></div>
-        <div class="stat"><span class="muted small">Running</span><b>${stats.running ? 1 : 0}</b></div>
-        <div class="stat"><span class="muted small">Sources</span><b>${(d.sources || []).length}</b></div>
+        <div class="stat"><span class="muted">Apps</span><b>${profiles.length}</b><span class="sub">${enabled} enabled</span></div>
+        <div class="stat"><span class="muted">Up to date</span><b class="accent">${upToDate}</b><span class="sub">no pending update</span></div>
+        <div class="stat"><span class="muted">Updates</span><b>${updates}</b><span class="sub">waiting for a build</span></div>
+        <div class="stat"><span class="muted">Next run</span><b>${nextRun ? fmtDay(nextRun) : "—"}</b><span class="sub">${nextRun ? "scheduled" : "manual only"}</span></div>
       </div>
       ${cards ? `<div class="grid cards">${cards}</div>` : emptyBox("No app profiles yet. Add YouTube, YouTube Music, Reddit or any app supported by a patch source.")}
-      <div class="panel" style="margin-top:1rem">
-        <div class="page-head" style="margin:0 0 .6rem"><div class="grow"><h2>Recent jobs</h2></div><button class="small" data-action="refresh">Refresh</button></div>
+      <div class="panel" style="margin-top:.9rem">
+        <div class="page-head" style="margin:0 0 .6rem"><div class="grow"><h2 style="margin:0">Recent jobs</h2></div><button class="small" data-action="refresh">Refresh</button></div>
         ${recentJobs(d.recent_jobs || [])}
       </div>`;
   }
 
   function profileCard(profile) {
-    const last = profile.last_artifact;
     const job = profile.last_job;
-    const update = profile.update_available ? `<span class="badge warn">update available</span>` : `<span class="badge ok">up to date</span>`;
+    const installed = profile.last_app_version || (profile.last_artifact && profile.last_artifact.app_version);
+    const latest = profile.latest_supported;
+    const pending = profile.update_available;
+    const schedule = profile.schedule === "manual" || profile.schedule === "disabled"
+      ? esc(profile.schedule)
+      : `${esc(profile.schedule)} · ${fmtDay(profile.next_run_at)}`;
     return `<article class="card ${profile.enabled ? "" : "disabled"}">
       <div class="card-head">
         <div class="grow">
           <h3>${esc(profile.name)}</h3>
-          <div class="subtle mono">${esc(profile.package)}</div>
+          <div class="pkg mono">${esc(profile.package)}</div>
         </div>
-        ${profile.enabled ? `<span class="badge">enabled</span>` : `<span class="badge">disabled</span>`}
+        ${profile.conflicts && profile.conflicts.length ? `<span class="badge bad">conflict</span>` : ""}
+        ${profile.missing_patches && profile.missing_patches.length ? `<span class="badge bad">missing</span>` : ""}
       </div>
-      <div class="summary-strip" style="margin:.5rem 0 .2rem">${update}${profile.conflicts && profile.conflicts.length ? `<span class="badge bad">conflict</span>` : ""}${profile.missing_patches && profile.missing_patches.length ? `<span class="badge bad">missing patches</span>` : ""}</div>
+      ${latest ? `<div class="ver ${pending ? "pending" : ""}">
+        <span class="from">${installed ? esc(installed) : "no build"}</span>
+        <span class="arrow">→</span>
+        <span class="to">${esc(latest)}</span>
+        <span class="tag">${pending ? `<span class="badge warn">update</span>` : `<span class="badge ok">current</span>`}</span>
+      </div>` : `<div class="ver">
+        <span class="from">${installed ? esc(installed) : "no build"}</span>
+        <span class="tag"><span class="badge">no catalog</span></span>
+      </div>`}
       <dl class="kv">
-        <dt>Installed build</dt><dd>${last ? esc(last.app_version) : "—"}</dd>
-        <dt>Latest compatible</dt><dd>${esc(profile.latest_supported || "—")}</dd>
-        <dt>Last build</dt><dd>${fmtDate(profile.last_build_at)}</dd>
-        <dt>Next run</dt><dd>${profile.schedule === "manual" || profile.schedule === "disabled" ? esc(profile.schedule) : fmtDate(profile.next_run_at)}</dd>
         <dt>Patches</dt><dd>${profile.patch_count || 0} · ${esc(profile.arch)}</dd>
-        <dt>Last job</dt><dd>${job ? `${badge(job.status)} <span class="subtle">#${job.id} ${esc(job.kind)}</span>` : "—"}</dd>
+        <dt>Schedule</dt><dd>${schedule}</dd>
+        <dt>Last build</dt><dd>${fmtDate(profile.last_build_at)}</dd>
+        <dt>Last job</dt><dd>${job ? `${badge(job.status)} <span class="subtle">#${job.id}</span>` : "—"}</dd>
       </dl>
       ${job && job.error ? `<div class="error-box">${esc(job.error)}</div>` : ""}
       <div class="card-actions">
         <button data-action="check" data-id="${profile.id}" class="small">Check</button>
         <button data-action="build" data-id="${profile.id}" class="small">Build</button>
         <button data-action="force-build" data-id="${profile.id}" class="small" title="Ignore the fingerprint and build again">Force</button>
-        <a class="btn small" href="#/apps/${profile.id}">Open</a>
+        <a class="btn small" href="#/apps/${profile.id}" style="margin-left:auto">Open →</a>
       </div>
     </article>`;
   }

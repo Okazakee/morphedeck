@@ -7,7 +7,7 @@ import shlex
 from dataclasses import dataclass, field
 from pathlib import Path
 
-APP_NAME = "PatchDeck"
+APP_NAME = "MorpheDeck"
 VERSION = "0.1.0"
 
 

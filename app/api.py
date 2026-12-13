@@ -1135,6 +1135,12 @@ class Api:
         elif path == "/favicon.svg":
             file = STATIC_DIR / "favicon.svg"
             content_type = "image/svg+xml"
+        elif path.startswith("/fonts/") and path.endswith(".woff2"):
+            name = path[len("/fonts/"):]
+            if name not in {"jetbrains-var.woff2", "grotesk-var.woff2"}:
+                return None
+            file = STATIC_DIR / "fonts" / name
+            content_type = "font/woff2"
         else:
             return None
         if not file.exists():
@@ -1154,7 +1160,7 @@ class PatchDeckHTTPServer(ThreadingHTTPServer):
 def make_handler(api: Api):
     class Handler(BaseHTTPRequestHandler):
         protocol_version = "HTTP/1.1"
-        server_version = f"PatchDeck/{VERSION}"
+        server_version = f"MorpheDeck/{VERSION}"
         sys_version = ""
 
         def log_message(self, fmt, *args):

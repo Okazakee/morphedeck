@@ -3,18 +3,24 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="color-scheme" content="light dark">
-  <title>PatchDeck</title>
+  <meta name="color-scheme" content="dark light">
+  <meta name="theme-color" content="#05070c">
+  <title>MorpheDeck</title>
+  <meta name="description" content="Self-hosted Morphe patch control deck.">
   <link rel="icon" href="/favicon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="/style.css">
 </head>
 <body>
   <header class="topbar">
-    <a class="brand" href="#/dashboard" aria-label="PatchDeck dashboard">
-      <span class="brand-mark">◆</span><span>PatchDeck</span>
+    <a class="brand" href="#/dashboard" aria-label="MorpheDeck dashboard">
+      <svg class="brand-mark" viewBox="0 0 32 32" aria-hidden="true">
+        <path d="M16 2.8 29.2 16 16 29.2 2.8 16Z" fill="none" stroke="currentColor" stroke-width="1.9"/>
+        <path d="M16 16h13.2L16 29.2Z" fill="currentColor"/>
+      </svg>
+      <span>MORPHE<span class="brand-sub">DECK</span></span>
     </a>
     <nav class="nav" aria-label="Main">
-      <a href="#/dashboard" data-nav="dashboard">Dashboard</a>
+      <a href="#/dashboard" data-nav="dashboard">Deck</a>
       <a href="#/apps" data-nav="apps">Apps</a>
       <a href="#/sources" data-nav="sources">Sources</a>
       <a href="#/history" data-nav="history">History</a>
@@ -30,14 +36,14 @@
 
   <dialog id="login-dialog" class="dialog login-dialog">
     <form method="dialog" id="login-form">
-      <h1>PatchDeck</h1>
-      <p class="muted">Self-hosted APK patch automation. Enter the API token from your data directory.</p>
+      <h1>MorpheDeck</h1>
+      <p class="muted small">Self-hosted Morphe patch control. Enter the API token from your data directory.</p>
       <label>API token
         <input type="password" id="login-token" autocomplete="current-password" required autofocus>
       </label>
       <label class="check"><input type="checkbox" id="login-remember" checked> Remember on this browser</label>
       <div class="dialog-actions">
-        <button class="primary" type="submit">Open PatchDeck</button>
+        <button class="primary" type="submit">Open the deck</button>
       </div>
       <p class="muted small">The token lives in <code>data/api_token</code> on the server.</p>
     </form>

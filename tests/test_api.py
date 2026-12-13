@@ -147,7 +147,7 @@ class ApiTests(unittest.TestCase):
         response = conn.getresponse()
         body = response.read()
         self.assertEqual(response.status, 200)
-        self.assertIn(b"PatchDeck", body)
+        self.assertIn(b"MorpheDeck", body)
         conn.close()
 
 

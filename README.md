@@ -1,10 +1,12 @@
-# PatchDeck
+# MorpheDeck
 
-Self-hosted APK patch automation for **Morphe-compatible** patch bundles. PatchDeck is a small server-side alternative to patching by hand with Morphe Manager: it discovers compatible app versions, downloads the original APK, runs the official Morphe CLI, signs the result with a persistent key, keeps a build history, and optionally delivers the APK to Telegram.
+Self-hosted APK patch automation for **Morphe-compatible** patch bundles. MorpheDeck is the control deck for your patched Android apps: a small server-side alternative to patching by hand with Morphe Manager — it discovers compatible app versions, downloads the original APK, runs the official Morphe CLI, signs the result with a persistent key, keeps a build history, and optionally delivers the APK to Telegram.
 
 It is deliberately small: Python standard library only, SQLite, a vanilla HTML/CSS/JS UI, one container, and no LLM or external SaaS dependency.
 
-> PatchDeck is an independent project. It is **not** affiliated with Morphe or any app vendor. Morphe, its CLI and its patch bundles are separate upstream projects under their own licenses. PatchDeck invokes the CLI as an external process and does not redistribute patched applications.
+![MorpheDeck dashboard](docs/assets/dashboard.png)
+
+> MorpheDeck is an independent project. It is **not** affiliated with Morphe or any app vendor. Morphe, its CLI and its patch bundles are separate upstream projects under their own licenses. MorpheDeck invokes the CLI as an external process and does not redistribute patched applications.
 
 ## What it does
 
@@ -121,14 +123,14 @@ data/
 
 Supported source kinds:
 
-- **GitHub repository** — `owner/repo`; PatchDeck reads the latest stable or prerelease release, downloads the `.mpp` asset, verifies the GitHub asset digest when present, and tries `patches-list.json` at the release tag.
+- **GitHub repository** — `owner/repo`; MorpheDeck reads the latest stable or prerelease release, downloads the `.mpp` asset, verifies the GitHub asset digest when present, and tries `patches-list.json` at the release tag.
 - **GitLab project** — similar, using release asset links and raw metadata.
 - **Metadata URL** — a JSON document with `version` and `download_url` (the Morphe `patches-bundle.json` shape).
 - **Local bundle** — upload a `.mpp`/`.rvp` from the Sources page.
 
 Sources are **untrusted by default** except the pre-installed official Morphe source. A source must be trusted before its patches can run. Refresh is queued as a background job; source metadata and the bundle digest are stored in SQLite.
 
-Official Morphe metadata (`patches-list.json`) supplies option types, defaults, allowed values, experimental targets, signing certificates and package display names. For third-party `.mpp` files without that JSON, PatchDeck parses the CLI's text output; experimental flags and signing certificates may then be unavailable and the CLI remains the final compatibility gate.
+Official Morphe metadata (`patches-list.json`) supplies option types, defaults, allowed values, experimental targets, signing certificates and package display names. For third-party `.mpp` files without that JSON, MorpheDeck parses the CLI's text output; experimental flags and signing certificates may then be unavailable and the CLI remains the final compatibility gate.
 
 ## APK discovery
 
@@ -226,7 +228,7 @@ tar czf patchdeck-signing-backup.tgz -C data keystore.jks keystore.pass
 docker compose start patchdeck
 ```
 
-Store the archive offline. To restore, put both files back with the same names and permissions (`0600`); do not let PatchDeck create a fresh key while the old one is missing. If the keystore is lost, Android will reject an update signed with a different key.
+Store the archive offline. To restore, put both files back with the same names and permissions (`0600`); do not let MorpheDeck create a fresh key while the old one is missing. If the keystore is lost, Android will reject an update signed with a different key.
 
 ## Security
 
@@ -239,7 +241,7 @@ Store the archive offline. To restore, put both files back with the same names a
 - Signed output is verified with `apksigner`, and the certificate must match the persistent keystore.
 - Retention never removes the newest successful artifact.
 
-The container runs the officially downloaded Morphe CLI and the patch bundles you add. Those are executable third-party code; review sources before trusting them. Use PatchDeck only for applications you are authorized to modify.
+The container runs the officially downloaded Morphe CLI and the patch bundles you add. Those are executable third-party code; review sources before trusting them. Use MorpheDeck only for applications you are authorized to modify.
 
 ## Known limitations
 
@@ -283,7 +285,7 @@ docker compose stop patchdeck
 tar czf /tmp/patchdeck-data.tgz -C . data
 sha256sum /tmp/patchdeck-data.tgz
 
-# new host — same or newer PatchDeck version
+# new host — same or newer MorpheDeck version
 tar xzf patchdeck-data.tgz -C /path/to/patchdeck
 chmod 600 data/keystore.pass data/api_token
 docker compose up -d
@@ -315,4 +317,4 @@ The Docker e2e test used the real official bundle and a real YouTube Music APK; 
 
 ## License
 
-PatchDeck source is MIT-licensed; see [`LICENSE`](LICENSE) and [`NOTICE`](NOTICE). Morphe and its patches remain under their own licenses and are invoked as external tools; no Morphe code is included in this repository.
+MorpheDeck source is MIT-licensed; see [`LICENSE`](LICENSE) and [`NOTICE`](NOTICE). Morphe and its patches remain under their own licenses and are invoked as external tools; no Morphe code is included in this repository.

@@ -10,14 +10,14 @@ Research date: 2026-12-03. Upstream versions change; pin or re-check before rely
   - Signing accepts `--keystore`, `--keystore-password`, `--keystore-entry-alias`, `--keystore-entry-password`; the default signer is `Morphe`. `--unsigned` exists but is unsuitable here.
   - Split bundles (`.apkm`/`.xapk`/`.apks`) are merged by the CLI. A standalone APK is still preferred when the patches declare `APK_REQUIRED`.
   - Selection can be expressed with `--exclusive`, `--ei <index>` / `--di <index>` or `-e`/`-d` names. Indexes are **local to the preceding `-p` bundle**, despite the help text calling them "combined"; this was verified in `PatchCommand.kt` and `PatchEngine.filterBundlePatches`.
-  - `--options-file` is a JSON array of `{meta, patches: {name: {enabled, options}}}`. `options-create` generates a compatible starting file. Name collisions are an upstream limitation: duplicate patch names are keyed by name, so PatchDeck detects duplicates and disables the unwanted sibling by index.
+  - `--options-file` is a JSON array of `{meta, patches: {name: {enabled, options}}}`. `options-create` generates a compatible starting file. Name collisions are an upstream limitation: duplicate patch names are keyed by name, so MorpheDeck detects duplicates and disables the unwanted sibling by index.
 - **Patch metadata**:
   - `patches-list.json` is the structured official format. At research time Morphe Patches **v2.4.0** had **266 patches** across **YouTube**, **YouTube Music** and **Reddit**. Each patch carries `name`, `description`, `default`, `compatiblePackages` (`packageName`, `name`, `apkFileType`, `signatures`, `targets` with `version`, `isExperimental`, `minSdk`), and `options` (`key`, `type`, `default`, `values`, `required`).
   - Stable default-version intersections at research time: YouTube `21.30.216, 21.28.208, 21.23.492, 20.51.39, 20.26.46`; YouTube Music `9.30.53, 9.20.53, 9.15.51`; Reddit `2026.40.0, 2026.37.0, 2026.24.0, 2026.10.0`.
   - `patches-bundle.json` is a small release descriptor (`version`, `download_url`, `public_key`, `signature_download_url`) but does not contain the patch list. `signature_download_url` was empty for the stable release examined; GitHub asset digests (`sha256:...`) were available and are verified.
   - `.mpp` is a JAR-like ZIP with classes and a `META-INF/MANIFEST.MF` containing `Name`, `Version`, `Patcher-Version`, `License`, etc. It was **not JAR-signed** for the official v2.4.0 asset; integrity therefore comes from the release asset digest plus source trust.
 - **Morphe Manager docs** (`MorpheApp/morphe-manager/docs`): source URLs are GitHub/GitLab repositories or direct JSON metadata; local `.mpp` sources do not auto-update; multiple-source selections are supported but risky; patching is followed by saving/signing with the same keystore; updates install over previous builds only while the keystore is unchanged. These behaviors informed the profile/source model and fingerprint.
-- **License/trademark**: Morphe Patches is GPLv3 with additional GPL §7 branding restrictions (no "Morphe" in derivative branding). PatchDeck is an independent service name, invokes the official CLI/patches externally, and includes no Morphe code. The project license is MIT; see `NOTICE`.
+- **License/trademark**: Morphe Patches is GPLv3 with additional GPL §7 branding restrictions (no "Morphe" in derivative branding). MorpheDeck is an independent service name, invokes the official CLI/patches externally, and includes no Morphe code. The project license is MIT; see `NOTICE`.
 
 ## Existing automation projects
 
@@ -27,7 +27,7 @@ Research date: 2026-12-03. Upstream versions change; pin or re-check before rely
 - **zebz213/Morphe-APK-Builder** (shell): non-root APK builds, own signing key; confirms standalone APK + persistent key workflow.
 - **iamwaqargulzar/auto-morphe-apk-builds**, **X-Abhishek-X/Morphe-Automated-Build-Scripts**: GitHub Actions builders, no server-side API/scheduler.
 
-No mature self-hosted API/scheduler/Telegram service was found, so PatchDeck was built as a small server rather than adapting a CI workflow.
+No mature self-hosted API/scheduler/Telegram service was found, so MorpheDeck was built as a small server rather than adapting a CI workflow.
 
 ## APK discovery findings
 
@@ -40,7 +40,7 @@ No mature self-hosted API/scheduler/Telegram service was found, so PatchDeck was
 - **APKMirror**: `https://www.apkmirror.com/apk/google-inc/youtube/` returned **HTTP 403** from the VPS. subashbuilds uses FlareSolverr; that would add a browser service and is rejected by the project constraints.
 - **Google Play APIs** (`89z/googleplay`, `NoMore201/googleplay-api`): require Google account credentials and carry ToS/account risk; rejected.
 - **APK variants**: standalone APKs are the primary target. APKM/XAPK are accepted where the upstream metadata says `APKM` (Reddit); the CLI merges them. A split bundle is rejected for `APK_REQUIRED` apps.
-- **Signing certificates**: `patches-list.json` supplies expected original signer SHA-256 hashes. `apksigner verify --print-certs` is used to validate downloaded source APKs against those hashes when present. Patched outputs are verified against the PatchDeck keystore.
+- **Signing certificates**: `patches-list.json` supplies expected original signer SHA-256 hashes. `apksigner verify --print-certs` is used to validate downloaded source APKs against those hashes when present. Patched outputs are verified against the MorpheDeck keystore.
 
 ## Android tooling
 
@@ -58,7 +58,7 @@ No mature self-hosted API/scheduler/Telegram service was found, so PatchDeck was
 
 ## Telegram
 
-- Cloud Bot API document limit: **50 MB**. `sendDocument` is multipart; PatchDeck streams the file rather than loading it into memory.
+- Cloud Bot API document limit: **50 MB**. `sendDocument` is multipart; MorpheDeck streams the file rather than loading it into memory.
 - A self-hosted Bot API server (TDLib) supports larger uploads. The compose file includes an optional `telegram-local` profile using `aiogram/telegram-bot-api`; it is not required for normal operation.
 - Delivery retries are bounded; the artifact is preserved on failure and can be retried from History without rebuilding.
 
