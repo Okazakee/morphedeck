@@ -1,4 +1,4 @@
-# REST API notes
+# REST API
 
 Base URL: `http://127.0.0.1:3180`. The API is JSON; mutations use `Content-Type: application/json`.
 
@@ -20,9 +20,43 @@ Errors:
 
 Common statuses: `400` validation, `401` auth, `404` not found, `409` busy/conflict, `413` upload too large, `502` upstream/source/Telegram failure.
 
+## Endpoint reference
+
+| Method | Path | Purpose |
+|---|---|---|
+| GET | `/api/health` | public health/version/CLI status |
+| GET | `/api/me` | authenticated app/version identity |
+| GET | `/api/dashboard` | profiles, job counts, recent jobs, sources |
+| GET/POST | `/api/profiles` | list/create profiles |
+| GET/PATCH/DELETE | `/api/profiles/{id}` | read/update/delete profile |
+| GET | `/api/profiles/{id}/patches` | available patches, options, selection |
+| POST | `/api/profiles/{id}/check` | queue update check |
+| POST | `/api/profiles/{id}/build` | queue build (`force`, `upload_id`) |
+| GET | `/api/profiles/{id}/artifacts` | artifacts for a profile |
+| POST | `/api/actions/check-all` | queue checks for all enabled profiles (`force`) |
+| POST | `/api/actions/build-all` | queue builds for all enabled profiles (`force`) |
+| GET/POST | `/api/sources` | list/add sources |
+| PATCH/DELETE | `/api/sources/{id}` | update/delete a source |
+| POST | `/api/sources/{id}/refresh` | queue source refresh |
+| GET | `/api/sources/{id}/patches` | cached catalog |
+| POST | `/api/sources/upload` | upload a local `.mpp`/`.rvp` |
+| GET | `/api/jobs` | job history (`status`, `profile_id`, `kind`, `limit`) |
+| GET | `/api/jobs/{id}` | job detail, result, artifact, deliveries |
+| GET | `/api/jobs/{id}/log` | log (`?full=1` for the whole file) |
+| POST | `/api/jobs/{id}/retry-delivery` | retry Telegram delivery |
+| GET | `/api/artifacts` | list artifacts (`profile_id`, `limit`) |
+| GET | `/api/artifacts/{id}/deliveries` | persistent per-destination delivery ledger |
+| GET | `/api/artifacts/{id}/download` | download signed APK |
+| DELETE | `/api/artifacts/{id}` | delete an artifact and its file |
+| POST | `/api/artifacts/{id}/deliver` | queue Telegram delivery |
+| POST | `/api/uploads` | raw APK upload (`X-Filename` header) |
+| GET/PATCH | `/api/settings` | global settings (token redacted) |
+| POST | `/api/settings/telegram/test` | send a test message |
+| POST | `/api/settings/token` | rotate API token |
+
 ## Jobs
 
-`POST` actions return `202 {"job_id": N}`. Jobs are processed one at a time.
+Single-resource `POST` actions return `202 {"job_id": N}`; bulk actions return `202 {"jobs": [...], "errors": [...]}`. Jobs are processed one at a time. A `409` busy error means that profile or source already has a queued or running job; do not retry in a loop.
 
 ```json
 {
@@ -89,9 +123,9 @@ Uploads are validated again by the build pipeline (package, version, ABI, signat
 
 ## Artifacts
 
-`GET /api/artifacts/{id}/deliveries` returns the persistent delivery ledger for an artifact: one row per exact APK SHA-256 and Telegram destination (`chat_id` + optional `message_thread_id`), including `sent`/`failed`/`sending`, attempts and `message_id`. The ledger is stored in SQLite and is included in `data/` backups and migrations.
+`GET /api/artifacts/{id}/deliveries` returns the persistent delivery ledger for an artifact: one row per exact APK SHA-256 and Telegram destination (`chat_id` + optional `message_thread_id`), including `sent`/`failed`/`sending`, attempts, and `message_id`. The ledger is stored in SQLite and is included in `data/` backups and migrations.
 
-`GET /api/artifacts/{id}/download` streams the signed APK. `POST /api/artifacts/{id}/deliver` queues a Telegram delivery retry. Failed Telegram delivery never removes the artifact.
+`GET /api/artifacts/{id}/download` streams the signed APK. `POST /api/artifacts/{id}/deliver` queues a Telegram delivery. Failed Telegram delivery never removes the artifact.
 
 ## Settings
 
