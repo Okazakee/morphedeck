@@ -55,7 +55,7 @@ Profile fields worth reading: `package`, `latest_supported`, `update_available`,
 
 ## Actions
 
-All actions return `{"job_id": N}` with HTTP 202. A `409 {"code":"busy"}` means that profile/source already has a queued/running job; do not retry in a loop.
+Single-resource actions return `{"job_id": N}` with HTTP 202; bulk actions return `{"jobs": [...], "errors": [...]}`. A `409 {"code":"busy"}` means that profile/source already has a queued/running job; do not retry in a loop.
 
 ```bash
 # Check every enabled profile
